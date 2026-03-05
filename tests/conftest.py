@@ -86,6 +86,7 @@ def get_current_verified_role_override_dependency():
 
     app.dependency_overrides[get_current_verified_customer] = lambda: customer_auth_user
     app.dependency_overrides[get_current_verified_vendor] = lambda: auth_user
+    app.dependency_overrides[get_current_auth_user] = lambda: auth_user
     yield
     app.dependency_overrides = {}
 
@@ -96,6 +97,7 @@ def get_current_verified_customer_override_dependency():
     auth_user = AuthUser(**sample_get_verified_customer())
 
     app.dependency_overrides[get_current_verified_customer] = lambda: auth_user
+    app.dependency_overrides[get_current_auth_user] = lambda: auth_user
     yield auth_user
     app.dependency_overrides = {}
 

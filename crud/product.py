@@ -23,50 +23,69 @@ class CRUDProduct(CRUDBase[Product, ProductCreate, ProductUpdate]):
 
     def get_all_products_public(
         self, search: str | None, skip=0, limit=10
-    ) -> Union[List[Product], None]:
-        """Return public products (search + pagination).
-
-        TODO: Implement actual DB query here. For the exercise,
-        replace this stub with logic that queries `self.model` and
-        applies filters for `product_status`, `search`, pagination
-        and eager-loads relations as needed.
-
-        Expected return type: list[Product] | None
-        """
-        raise NotImplementedError("get_all_products_public not implemented")
+    ) -> List[Product]:
+        """Return public products (search + pagination)."""
+        query = self._db.query(self.model).filter(self.model.product_status == True)
+        if search:
+            query = query.join(ProductCategory).filter(
+                (self.model.product_name.ilike(f"%{search}%")) |
+                (ProductCategory.category_name.ilike(f"%{search}%"))
+            )
+        result = query.offset(skip).limit(limit).all()
+        if not result:
+            raise MissingResources("No products found")
+        return result
 
     def get_products_for_vendor(
         self, vendor_id: int, search: str | None, skip=0, limit=10
-    ) -> Union[List[Product], None]:
-        """Return vendor products (search + pagination).
-
-        TODO: Implement actual DB query here. Replace this stub
-        with logic that filters by `vendor_id`, `product_status`, and
-        applies search/pagination.
-        """
-        raise NotImplementedError("get_products_for_vendor not implemented")
+    ) -> List[Product]:
+        """Return vendor products (search + pagination)."""
+        query = self._db.query(self.model).filter(self.model.vendor_id == vendor_id)
+        if search:
+            query = query.join(ProductCategory).filter(
+                (self.model.product_name.ilike(f"%{search}%")) |
+                (ProductCategory.category_name.ilike(f"%{search}%"))
+            )
+        result = query.offset(skip).limit(limit).all()
+        if not result:
+            raise MissingResources("No products found for vendor")
+        return result
 
     def sort_product_by_price(self, skip: int = 0, limit: int = 20) -> List[Product]:
-        """Return products ordered by price.
-
-        TODO: Implement ordering by price with pagination.
-        """
-        raise NotImplementedError("sort_product_by_price not implemented")
+        """Return products ordered by price."""
+        return (
+            self._db.query(self.model)
+            .order_by(self.model.price)
+            .offset(skip)
+            .limit(limit)
+            .all()
+        )
 
     def get_active_products(self, id: int) -> Product:
-        """Return a single active product by id or raise MissingResources.
-
-        TODO: Implement actual lookup and active-status check.
-        """
-        raise NotImplementedError("get_active_products not implemented")
+        """Return a single active product by id or raise MissingResources."""
+        product = (
+            self._db.query(self.model)
+            .filter(self.model.id == id, self.model.product_status == True)
+            .first()
+        )
+        if not product:
+            raise MissingResources("Product not found or inactive")
+        return product
 
     def get_single_product_by_id(self, id: int):
-        """Return single product with relations preloaded.
-
-        TODO: Implement actual query using joinedload for images and
-        category, returning the product or None.
-        """
-        raise NotImplementedError("get_single_product_by_id not implemented")
+        """Return single product with relations preloaded."""
+        result = (
+            self._db.query(self.model)
+            .filter(self.model.id == id)
+            .options(
+                sqlalchemy.orm.joinedload(self.model.product_images),
+                sqlalchemy.orm.joinedload(self.model.category)
+            )
+            .first()
+        )
+        if not result:
+            raise MissingResources("Product not found")
+        return result
 
 
 class CRUDProductReview(
